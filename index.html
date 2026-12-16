@@ -816,7 +816,7 @@ window.FAZENDAS_GEO={"v":"2026-10-23","estancias":{"Ypoti":["ypoti_limite","ypot
 <script>
 (function(){
 'use strict';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 // URL /exec del servidor de ESTE app (no la del Registro de manejo). Pegarla acá antes de subir index.html a GitHub:
 // así ningún teléfono necesita configurarla. Mientras esté vacía, el app la pide en la primera pantalla.
 const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPKpUSJxrUikEKiynEkVLkh5yemITzK1NJaJPxC1MnvbTm5mhVk26wsEAnVMzPO7Ys/exec';
@@ -2785,6 +2785,27 @@ window.__app = { get ses() { return ses; }, get cat() { return cat; }, get EVS()
 arrancar();
 })();
 
+
+/* Aviso de la app oficial (16/12/2026): en Android, fuera del Ypoti Campo, invita a instalar la app de Google Play. */
+(function () {
+  try {
+    if (window.ReactNativeWebView || window.YPOTI_CAMPO) return;
+    if (!/Android/i.test(navigator.userAgent)) return;
+    var k = 'ypoti.app_oficial.oculto';
+    var o = Number(localStorage.getItem(k)) || 0;
+    if (Date.now() - o < 12 * 3600 * 1000) return;
+    var d = document.createElement('div');
+    d.id = 'aviso-app-oficial';
+    d.setAttribute('style', 'position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;background:#0f3d24;color:#fff;border-radius:14px;padding:14px 14px 10px;font:15px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)');
+    d.innerHTML = '<b style="font-size:16px">Ypoti Campo ya está en Google Play</b>' +
+      '<div style="margin:6px 0 10px">Esta app web se reemplaza por la app oficial <b>Ypoti Campo</b>. Instálela y entre con el usuario y la contraseña que le mandamos por WhatsApp; después entra con la huella.</div>' +
+      '<a href="https://play.google.com/store/apps/details?id=com.ypoti.campo" target="_blank" rel="noopener" style="display:block;text-align:center;background:#fff;color:#0f3d24;font-weight:700;border-radius:10px;padding:11px;text-decoration:none">Instalar desde Google Play</a>' +
+      '<button type="button" style="display:block;width:100%;margin-top:6px;background:none;border:0;color:#cfe8d8;font:inherit;padding:6px">Más tarde</button>';
+    d.querySelector('button').onclick = function () { try { localStorage.setItem(k, String(Date.now())); } catch (e) {} d.remove(); };
+    var poner = function () { if (!document.getElementById('aviso-app-oficial')) document.body.appendChild(d); };
+    if (document.body) poner(); else document.addEventListener('DOMContentLoaded', poner);
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
