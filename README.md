@@ -16,6 +16,11 @@ App offline para los **operadores de máquina**, los **encargados de los tanques
 
 Es un sistema **separado** del *Registro de manejo* de los capataces: otro repositorio de GitHub, otro proyecto de Apps Script, otra planilla, otra carpeta de Drive y otras contraseñas. Comparte con los otros apps solo el estándar: estilo visual, ingreso con código personal, copia en la nube, mapa y forma de trabajar sin señal.
 
+## Novedades 1.3.0 · Servidor en Supabase (18/12/2026)
+
+- El app manda cada pedido a la función `maquinaria` del Supabase (`https://qrzziubrtdvlblukdtff.supabase.co/functions/v1/maquinaria`), que hoy lo reenvía al mismo Apps Script (1.1.0) y anota cada pedido (tipo, usuario, tiempo, error). `config.json` también apunta allí.
+- Respaldo: si el Supabase no atiende (sin conexión o HTTP distinto de 200), el pedido va al Apps Script de antes.
+
 ## Archivos
 
 - `index.html`, `sw.js`, `manifest.webmanifest`, `config.json`, `.nojekyll`: el app (`config.json` lleva la URL del servidor y la versión). Van a un repositorio **nuevo** de GitHub Pages (sugerido: `maquinas-ypoti`, queda en `https://lucasmoller9646.github.io/maquinas-ypoti/`).

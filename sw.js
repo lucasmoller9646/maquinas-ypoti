@@ -1,7 +1,7 @@
 // Service worker: deja el app disponible sin conexión y se actualiza solo (igual que el Registro de manejo).
 // La página (index.html) se pide SIEMPRE primero a la red (si no hay señal, se usa la guardada): así cada versión nueva que se sube
 // a GitHub llega sola, sin desinstalar el app. El app compara APP_VERSION de este archivo con la suya y se recarga en un momento seguro.
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 const CACHE = 'maquinas-ypoti-' + APP_VERSION;
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });

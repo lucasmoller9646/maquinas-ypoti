@@ -816,10 +816,11 @@ window.FAZENDAS_GEO={"v":"2026-10-23","estancias":{"Ypoti":["ypoti_limite","ypot
 <script>
 (function(){
 'use strict';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.3.0';
 // URL /exec del servidor de ESTE app (no la del Registro de manejo). Pegarla acá antes de subir index.html a GitHub:
 // así ningún teléfono necesita configurarla. Mientras esté vacía, el app la pide en la primera pantalla.
-const DEFAULT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPKpUSJxrUikEKiynEkVLkh5yemITzK1NJaJPxC1MnvbTm5mhVk26wsEAnVMzPO7Ys/exec';
+const APPS_SCRIPT_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwPKpUSJxrUikEKiynEkVLkh5yemITzK1NJaJPxC1MnvbTm5mhVk26wsEAnVMzPO7Ys/exec'; // servidor anterior: respaldo si Supabase no atiende
+const DEFAULT_ENDPOINT = 'https://qrzziubrtdvlblukdtff.supabase.co/functions/v1/maquinaria';
 const QRP = 'YPM1';
 const ROL_LABEL = { operador: 'Operador', combustible: 'Combustible', almacen: 'Almacén', mecanico: 'Mecánico', gerente: 'Gerente', prestador: 'Prestador', admin: 'Administración' };
 const ROLES = ['operador', 'combustible', 'almacen', 'mecanico', 'gerente', 'prestador'];
@@ -925,12 +926,14 @@ function descArticulo(a) { return [a.tipo, a.medida, a.material, a.marca, a.nro_
 function actualizarRed() { pintarEstado(); }
 window.addEventListener('online', () => { actualizarRed(); programarSync(300); });
 window.addEventListener('offline', actualizarRed);
+/* 1.3.0: Supabase primero; si la función no llega a atender (sin conexión con Supabase o HTTP distinto de 200), el pedido no salió y va al Apps Script de antes. */
+function fetchServidor(url, o) { if (url !== DEFAULT_ENDPOINT) return fetch(url, o); return fetch(url, o).then(r => r.status === 200 ? r : fetch(APPS_SCRIPT_ENDPOINT, o)).catch(e => { if (e && e.name === 'AbortError') throw e; return fetch(APPS_SCRIPT_ENDPOINT, o); }); }
 async function api(body, opc) {
   opc = opc || {};
   if (!cfg.endpoint) throw new Error('Falta configurar la dirección del servidor');
   const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null; const to = setTimeout(() => { if (ctrl) ctrl.abort(); }, opc.timeout || 30000);
   try {
-    const res = await fetch(cfg.endpoint, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
+    const res = await fetchServidor(cfg.endpoint, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
     const txt = await res.text(); let j = null; try { j = JSON.parse(txt); } catch (e) { throw new Error('el servidor respondió algo inesperado (HTTP ' + res.status + ')'); }
     if (j && j.sesion_invalida && ses && body.token === ses.token) sesionVencida(j.error);
     return j;
