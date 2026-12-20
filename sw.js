@@ -13,6 +13,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // mapas, satélite, fuentes y servidor: siempre a la red
   if (/(sw\.js|config\.json)$/.test(url.pathname)) return;
+  if (url.pathname.includes('/diario/')) return; // el diario del maquinista tiene su propio service worker
   const pagina = e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
   if (pagina) {
     e.respondWith(deLaRed(e.request, 6000).then(r => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); } return r; })

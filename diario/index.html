@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#121815">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Diario del maquinista · Ypoti</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="lib/leaflet.css">
+<style>
+:root{--fondo:#121815;--sup:#1B231F;--sup2:#222C27;--linea:#2C3832;--texto:#E9EEEA;--tenue:#93A39A;--verde:#3FA46A;--verde2:#5FC48A;--oro:#E3B866;--rojo:#E0705A;--gris:#A9B1AC;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:50;background:#0B100D;border-bottom:1px solid var(--linea);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:10px;min-height:56px}
+header .volver{border:1px solid var(--linea);background:var(--sup);color:var(--texto);border-radius:12px;padding:8px 12px;font-size:15px;font-weight:600}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header img{height:22px}
+header .yo{width:32px;height:32px;border-radius:16px;background:var(--sup2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--tenue)}
+main{padding:16px;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.tenue{color:var(--tenue)}.chico{font-size:13.5px}
+.card{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
+.cartel{display:flex;gap:14px;align-items:center;padding:18px 16px;border-radius:18px;border:1px solid var(--linea);background:var(--sup);cursor:pointer;width:100%;text-align:left;color:inherit;font-family:inherit;font-size:inherit}
+.cartel.dest{border:2px solid var(--verde);background:#18291F}
+.cartel.apag{opacity:.55}
+.cartel.peligro .ico{background:#3a1f19;color:var(--rojo)}
+.cartel .ico{width:60px;height:60px;border-radius:16px;background:#1d3324;color:var(--verde2);display:flex;align-items:center;justify-content:center;flex:none}
+.cartel b{font-size:20px;display:block}.cartel span{font-size:14px;color:var(--tenue)}
+button.b{width:100%;border:0;border-radius:14px;padding:14px;font-weight:600;font-size:16px;line-height:1.2;font-family:inherit;background:var(--verde);color:#06130b;cursor:pointer}
+button.b.sec{background:transparent;color:var(--texto);border:1px solid var(--linea)}
+button.b.peligro{background:var(--rojo);color:#1b0905}
+button.b:disabled{opacity:.5}
+label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tenue);display:block;margin-bottom:6px}
+input,select,textarea{width:100%;background:var(--sup2);border:1px solid var(--linea);border-radius:12px;color:var(--texto);padding:12px;font-size:16px;font-family:inherit}
+.aviso{border-radius:12px;padding:12px 14px;font-size:14.5px}
+.aviso.error{background:#3a1f19;color:#F2B7A8}.aviso.ok{background:#173323;color:#9FE0B8}.aviso.info{background:var(--sup2);color:var(--tenue)}
+.saludo{font-size:17px;color:var(--tenue);margin:4px 0 0}.nombre{font-size:30px;font-weight:700;margin:0;line-height:1.15}
+.punto{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--linea);cursor:pointer}
+.fila:first-child{border-top:0}.fila .t{font-weight:600}.fila .s{font-size:13px;color:var(--tenue)}.fila .v{font-weight:700;white-space:nowrap}
+.lista{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);overflow:hidden}
+.grupo{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tenue);margin:6px 2px -6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--linea);background:var(--sup);color:var(--texto);border-radius:12px;padding:8px 12px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}.chip.on{background:var(--verde);color:#06130b;border-color:var(--verde)}
+.grande{font-size:34px;font-weight:700;color:var(--verde2)}
+.desglose{padding:0 14px 12px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}.desglose div{display:flex;justify-content:space-between}
+.etq{font-size:11px;font-weight:700;border-radius:8px;padding:2px 7px;margin-left:6px}.etq.qr{background:#3b3220;color:var(--oro)}.etq.nfc{background:#173323;color:var(--verde2)}
+.modal{position:fixed;inset:0;z-index:100;background:var(--fondo);display:flex;flex-direction:column;overflow:auto}
+.modal .cab{padding:calc(14px + env(safe-area-inset-top)) 16px 6px;font-size:22px;font-weight:700}
+.modal .cuerpo{padding:16px;display:flex;flex-direction:column;gap:12px;max-width:560px;width:100%;margin:0 auto}
+.lector{display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px 16px;border-radius:20px;background:#17261d;text-align:center}
+.lector svg{width:84px;height:84px}
+.pulso{animation:pulso 1.6s ease-in-out infinite}@keyframes pulso{50%{transform:scale(1.08);opacity:.75}}
+video{width:100%;border-radius:16px;background:#000;max-height:60vh;object-fit:cover}
+#mapa{height:58vh;border-radius:var(--r);overflow:hidden;border:1px solid var(--linea)}
+.leaflet-container{background:#1F2C1E;font:inherit}
+.leaflet-popup-content{font-size:14px;line-height:1.35}
+.marca-lbl{background:#0B100D;color:#E9EEEA;border:0;border-radius:9px;padding:1px 7px;font-weight:700;font-size:12px;box-shadow:none}
+.marca-lbl:before{display:none}
+.cargando{display:flex;justify-content:center;padding:24px}.cargando:after{content:"";width:28px;height:28px;border:3px solid var(--linea);border-top-color:var(--verde2);border-radius:50%;animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+.qrbox{background:#fff;border-radius:12px;padding:12px;align-self:center}.qrbox svg{display:block;width:220px;height:220px}
+.pie{text-align:center;font-size:12px;color:var(--tenue);padding:10px 0 24px}
+.enlace{color:var(--tenue);text-decoration:underline;text-align:center;font-size:14px;cursor:pointer;background:none;border:0;font-family:inherit}
+@media print{body{background:#fff;color:#000}header,.noimp{display:none!important}main{max-width:none;padding:0}.hoja{display:flex;flex-wrap:wrap;gap:8mm}.hoja .e{width:60mm;border:1px dashed #999;border-radius:4mm;padding:4mm;display:flex;flex-direction:column;align-items:center;gap:1mm;break-inside:avoid;color:#000}.hoja svg{width:50mm;height:50mm}.hoja b{font-size:20pt}.hoja small{font-size:7pt;color:#666}}
+.hoja{display:flex;flex-wrap:wrap;gap:12px}.hoja .e{background:#fff;color:#000;border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;width:170px}.hoja .e svg{width:140px;height:140px}.hoja b{font-size:20px}.hoja small{font-size:10px;color:#666}
+</style>
+</head>
+<body>
+<header id="cab"></header>
+<main id="app"><div class="cargando"></div></main>
+<div id="modal"></div>
+<script src="geo.js"></script>
+<script src="lib/qrcode.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Diario del maquinista · Propuesta B (versión web, iPhone y Android).
+   Misma cuenta del Ypoti Campo y la misma base (Supabase) que el app.
+   El operador activa la máquina y el implemento con la etiqueta (NFC en
+   Android con Chrome; QR impreso o lista en cualquier teléfono), el GPS
+   sigue mientras la página está abierta, y la suelta al terminar.
+   El encargado ve el mapa con las máquinas en marcha y paradas, el costo
+   en dólares por máquina y por proyecto, y registra las etiquetas.
+   ===================================================================== */
+const VERSION = '1.0.0';
+const SB_URL = 'https://qrzziubrtdvlblukdtff.supabase.co';
+const SB_KEY = 'sb_publishable_yDiUWnCQEVYmBfjIH-xQjQ_GNDwVV37';
+const DOMINIO = 'campo.ypoti.com';
+const URL_DIARIO = 'https://ypoti.com/apps/maquinas/diario/';
+const LS = { ses: 'diario.ses', jor: 'diario.jornada', pts: 'diario.puntos', usu: 'diario.usuario' };
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const leerLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+const fijarLS = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const n1 = (n) => (Number(n) || 0).toLocaleString('es-PY', { maximumFractionDigits: 1 });
+const usd = (n, d = 0) => 'US$ ' + (Number(n) || 0).toLocaleString('es-PY', { minimumFractionDigits: d, maximumFractionDigits: d });
+const hhmm = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' }) : '');
+const hoyISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
+function saludo(d = new Date()) { const h = d.getHours(); return h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches'; }
+function haceCuanto(iso) { const m = (Date.now() - Date.parse(iso)) / 60000; if (!isFinite(m)) return ''; if (m < 1) return 'recién'; if (m < 60) return 'hace ' + Math.round(m) + ' min'; if (m < 1440) return 'hace ' + Math.round(m / 60) + ' h'; return 'hace ' + Math.round(m / 1440) + ' día(s)'; }
+/** Igual que maquinaria.uid_normal en el servidor. */
+function normalizarUid(s) { const t = String(s || '').trim().toUpperCase(); return t.startsWith('QR-') ? t : t.replace(/[^A-Z0-9]/g, ''); }
+function uidDeQR(txt) { const t = String(txt || '').trim(); const m = /^YPOTI:MAQ:(QR-[A-Z0-9-]{3,60})$/i.exec(t) || /[?&]e=(QR-[A-Z0-9-]{3,60})(?:&|$)/i.exec(t) || /^(QR-[A-Z0-9-]{3,60})$/i.exec(t); return m ? m[1].toUpperCase() : null; }
+const textoQR = (uid) => URL_DIARIO + '?e=' + encodeURIComponent(uid);
+function uidQRNuevo(codigo) { const base = String(codigo || 'MAQ').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) || 'MAQ'; const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(4)); for (const x of r) s += abc[x % abc.length]; return 'QR-' + base + '-' + s; }
+const textoEtq = (e) => e.codigo + (e.nombre ? ' · ' + e.nombre : '');
+function svgQR(texto) { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 4, scalable: true }); }
+
+/* ---------------------------------------------------------------- servidor */
+const S = { ses: leerLS(LS.ses), perfil: null, sup: false, jornada: leerLS(LS.jor), etiquetas: null, pantalla: 'inicio', pila: [], params: {} };
+
+class ErrorSrv extends Error { constructor(msg, codigo) { super(msg); this.codigo = codigo; } }
+async function token(grant, cuerpo) {
+  let r;
+  try { r = await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }); }
+  catch { throw new ErrorSrv('Sin conexión con el servidor.', 'sin_conexion'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ErrorSrv(/invalid/i.test(j.error_description || j.msg || j.error || '') ? 'Usuario o contraseña incorrectos.' : (j.error_description || j.msg || 'No se pudo ingresar.'), r.status === 400 ? 'credenciales' : 'error');
+  return { acceso: j.access_token, refresco: j.refresh_token, expira: Date.now() + (j.expires_in || 3600) * 1000 - 60000 };
+}
+async function ingresar(usuario, clave) {
+  const u = usuario.trim().toLowerCase();
+  S.ses = { ...(await token('password', { email: u.includes('@') ? u : u + '@' + DOMINIO, password: clave })), usuario: u };
+  fijarLS(LS.ses, S.ses); fijarLS(LS.usu, u);
+}
+async function renovar() {
+  if (!S.ses?.refresco) throw new ErrorSrv('La sesión venció.', 'sesion');
+  S.ses = { ...S.ses, ...(await token('refresh_token', { refresh_token: S.ses.refresco })) };
+  fijarLS(LS.ses, S.ses);
+}
+async function rpc(nombre, args = {}, otra = true) {
+  if (!S.ses) throw new ErrorSrv('Sin sesión.', 'sesion');
+  if (Date.now() > S.ses.expira) await renovar();
+  let r;
+  try { r = await fetch(`${SB_URL}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + S.ses.acceso, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); }
+  catch { throw new ErrorSrv('Sin conexión con el servidor.', 'sin_conexion'); }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch { j = { message: txt }; }
+  if (r.ok) return j;
+  if ((r.status === 401 || String(j?.code || '').startsWith('PGRST30')) && otra) { await renovar(); return rpc(nombre, args, false); }
+  const msg = String(j?.message || 'Error ' + r.status);
+  if (/sin permiso para maquinaria/.test(msg)) throw new ErrorSrv('Su usuario no tiene el módulo Maquinaria. Pida al administrador que lo habilite en Ypoti Campo › Usuarios.', 'permiso');
+  throw new ErrorSrv(msg, j?.code === '42501' ? 'permiso' : 'error');
+}
+async function etiquetas(refrescar) { if (!S.etiquetas || refrescar) S.etiquetas = await rpc('maq_etiquetas'); return S.etiquetas; }
+async function buscarEtiqueta(uid) { const u = normalizarUid(uid); try { return await rpc('maq_etiqueta', { p_uid: u }); } catch (e) { const c = (S.etiquetas || []).find((x) => x.uid === u); if (c) return c; throw e; } }
+
+/* ---------------------------------------------------------------- jornada y GPS */
+function guardarJornada(j) { S.jornada = j; fijarLS(LS.jor, j && j.estado === 'en_marcha' ? j : null); }
+async function enviarJornada(j) {
+  try { await rpc('maq_jornada_guardar', { p: j }); j._pendiente = false; } catch (e) { j._pendiente = true; if (e.codigo !== 'sin_conexion') throw e; }
+  finally { if (S.jornada && S.jornada.id === j.id) guardarJornada(j); }
+}
+const GPS = { watch: null, ult: null, ultEnviado: 0, distancia: 0, estado: '', wake: null };
+function prenderGps() {
+  if (!S.jornada || GPS.watch !== null || !navigator.geolocation) { if (!navigator.geolocation) GPS.estado = 'Este navegador no da la ubicación.'; return; }
+  GPS.estado = 'Buscando la señal del GPS…';
+  GPS.watch = navigator.geolocation.watchPosition((p) => {
+    const c = p.coords; if (c.accuracy > 60) return;
+    const pt = { t: new Date(p.timestamp).toISOString(), lat: +c.latitude.toFixed(6), lon: +c.longitude.toFixed(6), p: Math.round(c.accuracy), v: c.speed ?? null, r: c.heading ?? null };
+    if (GPS.ult) { if (p.timestamp - Date.parse(GPS.ult.t) < 8000) return; GPS.distancia += distM(GPS.ult, pt); }
+    GPS.ult = pt; GPS.estado = 'GPS encendido · ' + Math.round(c.accuracy) + ' m';
+    const b = leerLS(LS.pts) || []; b.push({ ...pt, j: S.jornada?.id }); fijarLS(LS.pts, b.slice(-3000));
+    pintarGps();
+  }, (e) => { GPS.estado = e.code === 1 ? 'El navegador no dio permiso de ubicación: actívelo en Ajustes › Safari/Chrome › Ubicación.' : 'Sin señal de GPS.'; pintarGps(); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  pedirPantalla();
+}
+function apagarGps() { if (GPS.watch !== null) navigator.geolocation.clearWatch(GPS.watch); GPS.watch = null; GPS.estado = ''; soltarPantalla(); }
+function distM(a, b) { const R = 6371000, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+async function enviarPuntos() {
+  const b = leerLS(LS.pts) || []; if (!b.length || !S.ses) return;
+  const jid = b[0].j; const lote = b.filter((x) => x.j === jid).slice(0, 500);
+  try {
+    if (jid) await rpc('maq_puntos_enviar', { p_jornada: jid, p_puntos: lote.map(({ j, ...x }) => x), p_distancia_m: S.jornada?.id === jid ? Math.round(GPS.distancia) : null });
+    const resto = (leerLS(LS.pts) || []).filter((x) => !(x.j === jid && lote.some((l) => l.t === x.t)));
+    fijarLS(LS.pts, resto);
+  } catch (e) { if (/jornada desconocida/.test(e.message)) fijarLS(LS.pts, b.filter((x) => x.j !== jid)); }
+}
+setInterval(() => { void enviarPuntos(); if (S.jornada?._pendiente) void enviarJornada(S.jornada).catch(() => {}); }, 30000);
+async function pedirPantalla() { try { if ('wakeLock' in navigator && !GPS.wake && document.visibilityState === 'visible') { GPS.wake = await navigator.wakeLock.request('screen'); GPS.wake.addEventListener('release', () => (GPS.wake = null)); } } catch {} }
+function soltarPantalla() { try { GPS.wake?.release(); } catch {} GPS.wake = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (S.jornada) pedirPantalla(); void enviarPuntos(); } });
+function pintarGps() { const el = $('#gps'); if (el) el.textContent = GPS.estado; }
+function ubicacionAhora() { return new Promise((ok) => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }); }); }
+
+/* ---------------------------------------------------------------- navegación */
+const TITULOS = { inicio: 'Maquinaria', empezar: 'Empezar a trabajar', carga: 'Cargar combustible', soltar: 'Soltar la máquina', mapa: 'Máquinas en el mapa', costos: 'Costos', tarifas: 'Tarifas', etiquetas: 'Etiquetas', etq_form: 'Nueva etiqueta', imprimir: 'Imprimir etiquetas QR', cuenta: 'Mi cuenta' };
+function ir(p, params = {}) { S.pila.push([S.pantalla, S.params]); S.pantalla = p; S.params = params; pintar(); window.scrollTo(0, 0); }
+function volver() { const a = S.pila.pop(); [S.pantalla, S.params] = a || ['inicio', {}]; pintar(); window.scrollTo(0, 0); }
+function cabecera() {
+  const c = $('#cab');
+  if (!S.ses) { c.innerHTML = `<img src="logo.png" alt="Ypoti" onerror="this.remove()"><h1>Diario del maquinista</h1>`; return; }
+  const ini = (S.perfil?.nombre || S.ses.usuario || '?').split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+  c.innerHTML = (S.pantalla === 'inicio' ? '' : `<button class="volver" onclick="volver()">‹ Volver</button>`) + `<h1>${esc(TITULOS[S.pantalla] || '')}</h1><button class="yo" onclick="ir('cuenta')" aria-label="Mi cuenta">${esc(ini)}</button>`;
+}
+function pintar() {
+  cabecera();
+  const app = $('#app');
+  if (!S.ses) return pantallaEntrar(app);
+  const f = { inicio: pantallaInicio, empezar: pantallaEmpezar, carga: pantallaCarga, soltar: pantallaSoltar, mapa: pantallaMapa, costos: pantallaCostos, tarifas: pantallaTarifas, etiquetas: pantallaEtiquetas, etq_form: pantallaEtqForm, imprimir: pantallaImprimir, cuenta: pantallaCuenta }[S.pantalla] || pantallaInicio;
+  f(app);
+}
+window.ir = ir; window.volver = volver;
+const avisoHtml = (tipo, t) => (t ? `<div class="aviso ${tipo}">${esc(t)}</div>` : '');
+function fijarAviso(id, tipo, t) { const el = $('#' + id); if (el) el.innerHTML = avisoHtml(tipo, t); }
+
+/* ---------------------------------------------------------------- entrar */
+function pantallaEntrar(app) {
+  app.innerHTML = `
+    <div class="card"><h2 style="margin:0">Ingresar</h2>
+      <p class="tenue chico" style="margin:0">Use el mismo usuario y contraseña del app Ypoti Campo.</p>
+      <div><label for="u">Usuario</label><input id="u" autocomplete="username" autocapitalize="none" value="${esc(leerLS(LS.usu) || '')}"></div>
+      <div><label for="c">Contraseña</label><input id="c" type="password" autocomplete="current-password"></div>
+      <div id="av"></div>
+      <button class="b" id="ent">Ingresar</button></div>
+    <p class="pie">Ypoti · Diario del maquinista · v${VERSION}</p>`;
+  const ent = $('#ent');
+  const ir_ = async () => {
+    fijarAviso('av'); ent.disabled = true; ent.textContent = 'Ingresando…';
+    try { await ingresar($('#u').value, $('#c').value); await arrancar(); }
+    catch (e) { fijarAviso('av', 'error', e.message); }
+    finally { ent.disabled = false; ent.textContent = 'Ingresar'; }
+  };
+  ent.onclick = ir_; $('#c').onkeydown = (e) => e.key === 'Enter' && ir_();
+}
+
+async function arrancar() {
+  $('#app').innerHTML = '<div class="cargando"></div>';
+  try {
+    S.perfil = await rpc('mi_perfil');
+    S.sup = await rpc('maq_es_supervisor').catch(() => false);
+    const remota = await rpc('maq_mi_jornada').catch(() => undefined);
+    if (remota === null && S.jornada && !S.jornada._pendiente) guardarJornada(null);
+    else if (remota && (!S.jornada || S.jornada.id !== remota.id)) guardarJornada({ ...remota, litros: remota.litros || 0 });
+    etiquetas().catch(() => {});
+  } catch (e) {
+    if (e.codigo === 'sesion' || e.codigo === 'credenciales') { S.ses = null; fijarLS(LS.ses, null); return pintar(); }
+    if (e.codigo !== 'sin_conexion') { $('#app').innerHTML = avisoHtml('error', e.message) + '<button class="b sec" onclick="salir()">Salir</button>'; return; }
+  }
+  S.pantalla = 'inicio'; S.pila = [];
+  if (S.jornada) prenderGps();
+  pintar();
+  const e = new URLSearchParams(location.search).get('e');
+  if (e) { history.replaceState(null, '', location.pathname); void etiquetaDesdeEnlace(e); }
+}
+window.salir = () => { apagarGps(); S.ses = null; S.perfil = null; fijarLS(LS.ses, null); pintar(); };
+
+/* ---------------------------------------------------------------- inicio */
+function pantallaInicio(app) {
+  const j = S.jornada;
+  const nombre = S.perfil?.nombre || S.ses.usuario;
+  let h = `<div><p class="saludo">${saludo()},</p><p class="nombre">${esc(nombre)}</p></div><div id="av"></div>`;
+  if (j) {
+    h += `<div class="card" style="border:2px solid var(--verde)">
+      <div style="color:var(--verde2);font-weight:700"><span class="punto" style="background:var(--verde2)"></span>En marcha desde ${hhmm(j.iniciada_en)}</div>
+      <div style="font-size:22px;font-weight:700">${esc(j.maquina)}</div>
+      <div class="tenue">${esc(j.tarea || 'Sin tarea')}</div>
+      <div class="tenue">${j.implemento ? 'Con ' + esc(j.implemento) : 'Sin implemento'}${j.litros ? ' · ' + n1(j.litros) + ' L cargados' : ''}</div>
+      <div class="tenue chico" id="gps">${esc(GPS.estado)}</div>
+      <div class="tenue chico">Deje esta página abierta mientras trabaja: así el GPS marca el recorrido. En el iPhone se pausa con la pantalla apagada.</div></div>
+      ${cartel('implemento', 'tools', j.implemento ? 'Cambiar de implemento' : 'Activar implemento', 'Acerque el teléfono a la etiqueta del implemento')}
+      ${cartel('carga', 'gas', 'Cargar combustible', 'En el tanque: acerque el teléfono a la etiqueta de la máquina')}
+      ${cartel('soltar', 'mano', 'Soltar la máquina', 'Al terminar: acerque el teléfono a la etiqueta de la máquina', 'peligro')}
+      <button class="enlace" onclick="sinEtiqueta()">¿No tiene la etiqueta? Terminar igual</button>`;
+  } else {
+    h += cartel('activar', 'nfc', 'Activar máquina', 'Acerque el teléfono a la etiqueta del tractor o camión', 'dest') + cartel('impl_no', 'tools', 'Activar implemento', 'Primero active la máquina', 'apag');
+  }
+  if (S.sup) {
+    h += `<div class="grupo">Encargado</div>` + cartel('mapa', 'mapa', 'Máquinas en el mapa', 'Trabajando ahora y paradas, con la última posición') + cartel('costos', 'plata', 'Costos', 'En dólares, por máquina y por proyecto') + cartel('etiquetas', 'nfc', 'Registrar etiqueta nueva', 'NFC o QR de prueba para máquinas e implementos');
+  }
+  h += `<p class="pie">Diario del maquinista · v${VERSION}</p>`;
+  app.innerHTML = h;
+  app.querySelectorAll('[data-acc]').forEach((b) => (b.onclick = () => accion(b.dataset.acc)));
+}
+const ICONOS = {
+  nfc: '<path d="M6 4h9a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9a4 4 0 0 1 0 6M13 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  gas: '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M6 8h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  mano: '<path d="M7 11V5a1.5 1.5 0 0 1 3 0v5M10 10V4a1.5 1.5 0 0 1 3 0v6M13 10V5a1.5 1.5 0 0 1 3 0v7M16 12V8a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L7 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  plata: '<rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>',
+};
+const icono = (n, tam = 34) => `<svg viewBox="0 0 24 24" width="${tam}" height="${tam}" aria-hidden="true">${ICONOS[n] || ''}</svg>`;
+const cartel = (acc, ic, t, s, cls = '') => `<button class="cartel ${cls}" data-acc="${acc}" aria-label="${esc(t)}"><div class="ico">${icono(ic)}</div><div><b>${esc(t)}</b><span>${esc(s)}</span></div></button>`;
+
+async function accion(a) {
+  fijarAviso('av');
+  if (a === 'impl_no') return fijarAviso('av', 'error', 'Primero active la máquina; después el implemento.');
+  if (a === 'mapa' || a === 'costos' || a === 'etiquetas') return ir(a);
+  const tipo = a === 'implemento' ? 'implemento' : 'maquina';
+  const titulo = { activar: 'Activar máquina', implemento: 'Activar implemento', carga: 'Cargar combustible', soltar: 'Soltar la máquina' }[a];
+  const r = await lector({ titulo, tipo });
+  if (r) await conEtiqueta(a, r.etiqueta, r.via);
+}
+window.sinEtiqueta = () => S.jornada && ir('soltar', { via: 'lista' });
+
+/** Qué hacer con una etiqueta leída, según lo que se pidió. */
+async function conEtiqueta(a, e, via) {
+  const j = S.jornada;
+  if (a === 'activar') return ir('empezar', { e, via });
+  if (!j) return;
+  const misma = e.tipo === 'maquina' && (e.objeto_id || e.codigo) === j.maquina_id;
+  if (a === 'implemento') {
+    const n = { ...j, implemento_uid: e.uid, implemento: textoEtq(e) };
+    guardarJornada(n); pintar(); fijarAviso('av', 'ok', `${e.codigo} activado con ${j.maquina.split(' ')[0]}.`);
+    return enviarJornada(n).catch((x) => fijarAviso('av', 'error', x.message));
+  }
+  if (!misma) return fijarAviso('av', 'error', `Esa etiqueta es de ${textoEtq(e)}. Su máquina activa es ${j.maquina}.`);
+  if (a === 'carga') return ir('carga', { via });
+  if (a === 'soltar') return ir('soltar', { via });
+}
+
+/** Se abrió la página desde el QR impreso (cámara del teléfono). */
+async function etiquetaDesdeEnlace(uid) {
+  try {
+    const e = await buscarEtiqueta(uid);
+    if (!e) return fijarAviso('av', 'error', 'Esta etiqueta no está registrada (' + normalizarUid(uid) + '). Pida al encargado que la registre.');
+    if (!S.jornada) return e.tipo === 'maquina' ? conEtiqueta('activar', e, 'qr') : fijarAviso('av', 'error', 'Primero active la máquina; después el implemento.');
+    if (e.tipo === 'implemento') return conEtiqueta('implemento', e, 'qr');
+    const misma = (e.objeto_id || e.codigo) === S.jornada.maquina_id;
+    if (!misma) return fijarAviso('av', 'error', `Esa etiqueta es de ${textoEtq(e)}. Su máquina activa es ${S.jornada.maquina}.`);
+    const op = await elegir('¿Qué quiere hacer con ' + e.codigo + '?', [['carga', 'Cargar combustible'], ['soltar', 'Soltar la máquina (terminar)']]);
+    if (op) conEtiqueta(op, e, 'qr');
+  } catch (x) { fijarAviso('av', 'error', x.message); }
+}
+
+/* ---------------------------------------------------------------- empezar */
+async function pantallaEmpezar(app) {
+  const e = S.params.e;
+  app.innerHTML = `<div class="aviso ok">Máquina activada con la etiqueta: ${esc(textoEtq(e))}</div>
+    <div class="card">
+      <div><label for="tarea">¿Qué va a hacer? (proyecto o servicio y lugar)</label><input id="tarea" list="tareas" placeholder="Ej.: Rastra · C17"><datalist id="tareas"></datalist>
+      <div class="tenue chico" style="margin-top:6px">Elija una de la lista o escriba la suya.</div></div>
+      <div id="sug" class="chips"></div>
+      <div><label for="horo">Horómetro al empezar (opcional)</label><input id="horo" inputmode="decimal" placeholder="Ej.: 1234,5"></div>
+      <div class="tenue chico">Al empezar se enciende el GPS mientras la página esté abierta.</div>
+      <div id="av"></div>
+      <button class="b" id="emp">▶ Empezar a trabajar</button>
+      <button class="b sec" onclick="volver()">Cancelar</button></div>`;
+  rpc('maq_tareas_recientes').then((ts) => {
+    $('#tareas').innerHTML = ts.map((t) => `<option value="${esc(t)}">`).join('');
+    $('#sug').innerHTML = ts.slice(0, 6).map((t) => `<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+    $('#sug').querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { $('#tarea').value = b.dataset.t; $('#sug').querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === b)); }));
+  }).catch(() => {});
+  $('#emp').onclick = async () => {
+    const tarea = $('#tarea').value.trim();
+    if (!tarea) return fijarAviso('av', 'error', 'Escriba qué va a hacer (ej. Rastra · C17).');
+    const horo = $('#horo').value.trim() ? Number($('#horo').value.replace(/\./g, '').replace(',', '.')) : null;
+    if (horo !== null && !(horo >= 0)) return fijarAviso('av', 'error', 'Revise el horómetro.');
+    const j = {
+      id: uuid(), operador_id: 'web:' + S.ses.usuario, operador_nombre: S.perfil?.nombre || S.ses.usuario,
+      maquina_id: e.objeto_id || e.codigo, maquina: textoEtq(e), estancia: e.estancia || '', fecha: hoyISO(), tarea,
+      sin_tarea: false, estado: 'en_marcha', iniciada_en: new Date().toISOString(), activada_via: S.params.via, horometro_ini: horo, litros: 0,
+    };
+    $('#emp').disabled = true;
+    guardarJornada(j); GPS.distancia = 0; GPS.ult = null;
+    try { await enviarJornada(j); } catch (x) { guardarJornada(null); $('#emp').disabled = false; return fijarAviso('av', 'error', x.message); }
+    prenderGps(); S.pila = []; S.pantalla = 'inicio'; pintar();
+  };
+}
+
+/* ---------------------------------------------------------------- combustible y soltar */
+function pantallaCarga(app) {
+  const j = S.jornada; if (!j) return volver();
+  app.innerHTML = `<div class="aviso ok">Etiqueta de ${esc(j.maquina)} leída.</div>
+    <div class="card"><div><label for="lit">Litros cargados</label><input id="lit" inputmode="decimal" style="font-size:24px"></div>
+    <div><label for="tq">Tanque (opcional)</label><input id="tq" placeholder="Ej.: Tanque central"></div>
+    <div id="av"></div><button class="b" id="ok">Guardar la carga</button><button class="b sec" onclick="volver()">Cancelar</button></div>`;
+  $('#ok').onclick = async () => {
+    const l = Number($('#lit').value.replace(/\./g, '').replace(',', '.'));
+    if (!(l > 0 && l < 5000)) return fijarAviso('av', 'error', 'Escriba los litros (ej. 120).');
+    const n = { ...j, litros: (Number(j.litros) || 0) + l };
+    guardarJornada(n);
+    try { await enviarJornada(n); } catch (x) { return fijarAviso('av', 'error', x.message); }
+    S.pila = []; S.pantalla = 'inicio'; pintar(); fijarAviso('av', 'ok', n1(l) + ' L cargados en ' + j.maquina.split(' ')[0] + '.');
+  };
+}
+function pantallaSoltar(app) {
+  const j = S.jornada; if (!j) return volver();
+  app.innerHTML = `${S.params.via !== 'lista' ? `<div class="aviso ok">Etiqueta de ${esc(j.maquina)} leída.</div>` : ''}
+    <div class="card"><div style="font-weight:700;font-size:18px">Entregar ${esc(j.maquina)}</div>
+    <div class="tenue chico">La máquina queda parada en este lugar (la última posición del GPS).</div>
+    <div><label for="horo">Horómetro al terminar${j.horometro_ini ? ' (al empezar: ' + n1(j.horometro_ini) + ')' : ' (opcional)'}</label><input id="horo" inputmode="decimal" style="font-size:24px"></div>
+    <div><label for="nota">Dónde la deja (opcional)</label><input id="nota" placeholder="Ej.: galpón de la sede"></div>
+    <div id="av"></div><button class="b peligro" id="ok">Soltar la máquina</button><button class="b sec" onclick="volver()">Cancelar</button></div>`;
+  $('#ok').onclick = async () => {
+    const v = $('#horo').value.trim(); const horo = v ? Number(v.replace(/\./g, '').replace(',', '.')) : null;
+    if (horo !== null && (!(horo >= 0) || (j.horometro_ini && horo < j.horometro_ini))) return fijarAviso('av', 'error', 'El horómetro final no puede ser menor que el inicial.');
+    $('#ok').disabled = true;
+    const pos = GPS.ult || (await ubicacionAhora());
+    const n = { ...j, estado: 'terminada', terminada_en: new Date().toISOString(), horometro_fin: horo, entrega_lat: pos?.lat ?? null, entrega_lon: pos?.lon ?? null, entrega_nota: $('#nota').value.trim() || null };
+    await enviarPuntos();
+    try { await rpc('maq_jornada_guardar', { p: n }); } catch (x) { $('#ok').disabled = false; return fijarAviso('av', 'error', x.message); }
+    apagarGps(); guardarJornada(null); S.pila = []; S.pantalla = 'inicio'; pintar();
+    fijarAviso('av', 'ok', j.maquina.split(' ')[0] + ' entregada. ¡Buen trabajo!');
+  };
+}
+
+/* ---------------------------------------------------------------- lector de etiquetas */
+function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="modal">${html}</div>`; return m.firstElementChild; }
+function cerrarModal() { $('#modal').innerHTML = ''; }
+function elegir(titulo, opciones) {
+  return new Promise((ok) => {
+    const m = modal(`<div class="cab">${esc(titulo)}</div><div class="cuerpo">${opciones.map(([v, t]) => `<button class="b" data-v="${esc(v)}">${esc(t)}</button>`).join('')}<button class="b sec" data-v="">Cancelar</button></div>`);
+    m.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => { cerrarModal(); ok(b.dataset.v || null); }));
+  });
+}
+const nombreTipo = (t) => (t === 'maquina' ? 'la máquina' : t === 'implemento' ? 'el implemento' : 'la etiqueta');
+/** Devuelve {uid, via, etiqueta} o null si cancela. modo 'nueva': no busca (para registrar). */
+function lector({ titulo, tipo, modo = 'buscar' }) {
+  return new Promise((resolver) => {
+    const nfc = 'NDEFReader' in window;
+    let corte = null, video = null, timer = null, terminado = false;
+    const m = modal(`<div class="cab">${esc(titulo)}</div><div class="cuerpo" id="lc"></div>`);
+    const fin = (r) => { if (terminado) return; terminado = true; parar(); cerrarModal(); resolver(r); };
+    function parar() { try { corte?.abort(); } catch {} corte = null; if (timer) clearInterval(timer); timer = null; if (video?.srcObject) video.srcObject.getTracks().forEach((t) => t.stop()); video = null; }
+    async function resolverUid(uidCrudo, via) {
+      const uid = normalizarUid(uidCrudo);
+      if (modo === 'nueva') return fin({ uid, via, etiqueta: null });
+      vistaPrincipal('Buscando la etiqueta…', true);
+      try {
+        const e = await buscarEtiqueta(uid);
+        if (!e) return vistaPrincipal(null, false, `Esta etiqueta no está registrada (${uid}). Pida al encargado que la registre.`);
+        if (tipo && e.tipo !== tipo) return vistaPrincipal(null, false, `Esta etiqueta es ${e.tipo === 'maquina' ? 'de la máquina' : 'del implemento'} ${textoEtq(e)}. Acerque la etiqueta de ${nombreTipo(tipo)}.`);
+        fin({ uid, via, etiqueta: e });
+      } catch (x) { vistaPrincipal(null, false, 'No se pudo consultar la etiqueta: ' + x.message); }
+    }
+    function vistaPrincipal(textoBusqueda, buscando, error) {
+      parar();
+      const lc = $('#lc', m); if (!lc) return;
+      const txt = textoBusqueda || (nfc ? `Acerque el teléfono a la etiqueta de ${nombreTipo(tipo)}` : 'Este teléfono no lee NFC desde el navegador');
+      lc.innerHTML = `<div class="lector"><div class="${nfc && !buscando ? 'pulso' : ''}" style="color:${nfc ? 'var(--verde2)' : 'var(--tenue)'}">${buscando ? '<div class="cargando"></div>' : icono('nfc', 84)}</div>
+        <div style="font-size:18px;font-weight:700">${esc(txt)}</div>
+        ${nfc && !buscando ? '<div class="tenue chico">La parte de atrás del teléfono contra la etiqueta, hasta que vibre.</div>' : ''}</div>
+        ${avisoHtml('error', error)}
+        ${!nfc ? avisoHtml('info', 'En el iPhone: lea el QR impreso de la etiqueta' + (modo === 'buscar' ? ' o elija de la lista.' : '.')) : ''}
+        <button class="b ${nfc ? 'sec' : ''}" id="lqr">📷 Leer el QR de la etiqueta</button>
+        ${modo === 'buscar' ? '<button class="b sec" id="llis">Elegir de la lista (sin etiqueta)</button>' : ''}
+        <button class="b sec" id="lcan">Cancelar</button>`;
+      $('#lqr', m).onclick = vistaQR; $('#lcan', m).onclick = () => fin(null);
+      const ll = $('#llis', m); if (ll) ll.onclick = vistaLista;
+      if (nfc && !buscando) escucharNfc();
+    }
+    async function escucharNfc() {
+      try {
+        corte = new AbortController(); const r = new NDEFReader();
+        r.onreading = (ev) => { const id = String(ev.serialNumber || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase(); if (navigator.vibrate) navigator.vibrate(80); id ? resolverUid(id, 'nfc') : vistaPrincipal(null, false, 'La etiqueta no tiene número de serie legible.'); };
+        r.onreadingerror = () => vistaPrincipal(null, false, 'No se pudo leer la etiqueta. Pruebe de nuevo.');
+        await r.scan({ signal: corte.signal });
+      } catch (x) { if (x.name !== 'AbortError') vistaPrincipal(null, false, x.name === 'NotAllowedError' ? 'Dé permiso al navegador para usar el NFC.' : 'NFC: ' + x.message); }
+    }
+    async function vistaQR() {
+      parar();
+      const lc = $('#lc', m);
+      lc.innerHTML = `<video playsinline muted></video><div class="tenue" style="text-align:center">Apunte la cámara al QR de la etiqueta.</div><div id="qerr"></div><button class="b sec" id="qv">Volver</button>`;
+      $('#qv', m).onclick = () => vistaPrincipal();
+      video = $('video', m);
+      try {
+        await cargarScript('lib/jsqr.js');
+        const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        if (!video) { st.getTracks().forEach((t) => t.stop()); return; }
+        video.srcObject = st; await video.play();
+        const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+        timer = setInterval(() => {
+          if (!video || video.readyState < 2) return;
+          const w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 640 / Math.max(w, h));
+          cv.width = Math.round(w * k); cv.height = Math.round(h * k); cx.drawImage(video, 0, 0, cv.width, cv.height);
+          const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+          if (!r?.data) return;
+          const uid = uidDeQR(r.data);
+          if (!uid) { fijarAviso('qerr', 'error', 'Ese QR no es una etiqueta de máquina de Ypoti.'); return; }
+          if (navigator.vibrate) navigator.vibrate(80);
+          resolverUid(uid, 'qr');
+        }, 250);
+      } catch (x) { fijarAviso('qerr', 'error', x.name === 'NotAllowedError' ? 'Dé permiso a la cámara para leer el QR.' : 'No se pudo abrir la cámara: ' + x.message); }
+    }
+    async function vistaLista() {
+      parar();
+      const lc = $('#lc', m);
+      lc.innerHTML = avisoHtml('info', 'Para probar sin etiqueta. En el campo, use la etiqueta.') + '<div class="cargando"></div>';
+      try {
+        const l = await etiquetas(true); const vistos = new Set();
+        const xs = l.filter((e) => (!tipo || e.tipo === tipo) && !vistos.has(e.tipo + e.codigo) && vistos.add(e.tipo + e.codigo));
+        lc.innerHTML = avisoHtml('info', 'Para probar sin etiqueta. En el campo, use la etiqueta.') + (xs.length ? `<div class="lista">${xs.map((e, i) => `<div class="fila" data-i="${i}"><div><div class="t">${esc(e.codigo)}</div><div class="s">${esc([e.nombre, e.estancia].filter(Boolean).join(' · '))}</div></div><div>›</div></div>`).join('')}</div>` : avisoHtml('info', tipo === 'implemento' ? 'Todavía no hay implementos con etiqueta.' : 'Todavía no hay máquinas con etiqueta.')) + '<button class="b sec" id="lv">Volver</button>';
+        lc.querySelectorAll('[data-i]').forEach((f) => (f.onclick = () => fin({ uid: xs[+f.dataset.i].uid, via: 'lista', etiqueta: xs[+f.dataset.i] })));
+      } catch (x) { lc.innerHTML = avisoHtml('error', x.message) + '<button class="b sec" id="lv">Volver</button>'; }
+      $('#lv', m).onclick = () => vistaPrincipal();
+    }
+    vistaPrincipal();
+  });
+}
+const scripts = {};
+function cargarScript(src) { return (scripts[src] ||= new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete scripts[src]; mal(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(s); })); }
+function cargarCss(href) { if (!document.querySelector(`link[href="${href}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); } }
+
+/* ---------------------------------------------------------------- mapa del encargado */
+let mapa = null, capaMarcas = null, capaLinea = null, timerMapa = null;
+function decodificarPoligonos() {
+  const d = window.FAZENDAS_GEO; if (!d?.pols) return [];
+  return d.pols.map((p) => ({ c: p.c, n: p.nm, rings: p.g.map((g) => { let x = g[0], y = g[1]; const pts = [[y / 1e5, x / 1e5]]; for (let i = 2; i < g.length; i += 2) { x += g[i]; y += g[i + 1]; pts.push([y / 1e5, x / 1e5]); } return pts; }) }));
+}
+async function pantallaMapa(app) {
+  app.innerHTML = `<div id="mapa"></div><div class="chips"><span class="chip" id="cv">● trabajando</span><span class="chip" id="cp">● paradas</span><button class="chip" id="rf">Actualizar</button></div><div id="av"></div><div id="lm"><div class="cargando"></div></div>`;
+  await cargarScript('lib/leaflet.js');
+  if (timerMapa) clearInterval(timerMapa);
+  mapa = L.map('mapa', { zoomControl: true, attributionControl: true });
+  mapa.attributionControl.setPrefix('Leaflet');
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Imagen © Esri' }).addTo(mapa);
+  const polis = decodificarPoligonos();
+  const capaPastos = L.layerGroup().addTo(mapa);
+  for (const p of polis) {
+    const lim = /limite/.test(p.c);
+    L.polygon(p.rings, lim ? { color: '#E3B866', weight: 1.5, dashArray: '5 4', fill: false } : { color: '#DDE8D6', weight: 0.8, fillColor: '#2F4A2E', fillOpacity: 0.25 }).bindTooltip(p.n || '', { sticky: true }).addTo(capaPastos);
+  }
+  const ypo = polis.filter((p) => p.c === 'ypoti_limite').flatMap((p) => p.rings.flat());
+  if (ypo.length) mapa.fitBounds(L.latLngBounds(ypo)); else mapa.setView([-23.34, -56.7], 12);
+  capaMarcas = L.layerGroup().addTo(mapa); capaLinea = L.layerGroup().addTo(mapa);
+  $('#rf').onclick = () => cargarVivo(true);
+  await cargarVivo(true);
+  timerMapa = setInterval(() => (S.pantalla === 'mapa' ? cargarVivo(false) : clearInterval(timerMapa)), 20000);
+}
+async function cargarVivo(encuadrar) {
+  try {
+    const d = await rpc('maq_en_vivo');
+    const js = d.jornadas || [];
+    const marcha = js.filter((j) => j.estado === 'en_marcha'), paradas = js.filter((j) => j.estado !== 'en_marcha');
+    $('#cv').textContent = '● ' + marcha.length + ' trabajando'; $('#cv').style.color = 'var(--verde2)';
+    $('#cp').textContent = '● ' + paradas.length + ' paradas'; $('#cp').style.color = 'var(--gris)';
+    capaMarcas.clearLayers();
+    const pts = [];
+    for (const j of js) {
+      const on = j.estado === 'en_marcha';
+      const lat = on ? j.ultimo_lat : j.entrega_lat ?? j.ultimo_lat, lon = on ? j.ultimo_lon : j.entrega_lon ?? j.ultimo_lon;
+      if (lat == null || lon == null) continue;
+      pts.push([lat, lon]);
+      const cod = String(j.maquina).split(' ')[0];
+      const mk = L.circleMarker([lat, lon], { radius: 9, color: '#0B100D', weight: 2.5, fillColor: on ? '#4CD07D' : '#A9B1AC', fillOpacity: 1 })
+        .bindTooltip(cod, { permanent: true, direction: 'right', offset: [10, 0], className: 'marca-lbl' })
+        .bindPopup(`<b>${esc(j.maquina)}</b><br>${esc(j.operador_nombre)}<br>${esc(j.tarea || '')}${j.implemento ? '<br>Con ' + esc(j.implemento) : ''}<br>${on ? 'En marcha desde ' + hhmm(j.iniciada_en) + ' · señal ' + haceCuanto(j.ultimo_en) : 'Parada desde ' + new Date(j.terminada_en).toLocaleString('es-PY', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (j.entrega_nota ? '<br>' + esc(j.entrega_nota) : '')}`);
+      mk.on('click', () => on && verRecorrido(j.id));
+      mk.addTo(capaMarcas);
+    }
+    if (encuadrar && pts.length) mapa.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 15 });
+    const fila = (j) => `<div class="fila" data-id="${j.id}"><div><div class="t"><span class="punto" style="background:${j.estado === 'en_marcha' ? 'var(--verde2)' : 'var(--gris)'}"></span>${esc(j.maquina)}</div><div class="s">${esc(j.operador_nombre)} · ${esc(j.tarea || '')}${j.implemento ? ' · ' + esc(j.implemento) : ''}</div></div><div class="s">${j.estado === 'en_marcha' ? 'desde ' + hhmm(j.iniciada_en) : haceCuanto(j.terminada_en)}</div></div>`;
+    $('#lm').innerHTML = (marcha.length ? `<div class="grupo">Trabajando ahora</div><div class="lista">${marcha.map(fila).join('')}</div>` : '') + (paradas.length ? `<div class="grupo" style="margin-top:14px">Paradas (última posición)</div><div class="lista">${paradas.map(fila).join('')}</div>` : '') + (!js.length ? avisoHtml('info', 'Todavía no hay jornadas. Cuando un operador active una máquina aparece acá.') : '');
+    $('#lm').querySelectorAll('[data-id]').forEach((f) => (f.onclick = () => { const j = js.find((x) => x.id === f.dataset.id); const lat = j.estado === 'en_marcha' ? j.ultimo_lat : j.entrega_lat ?? j.ultimo_lat; const lon = j.estado === 'en_marcha' ? j.ultimo_lon : j.entrega_lon ?? j.ultimo_lon; if (lat != null) { mapa.setView([lat, lon], 15); window.scrollTo(0, 0); } if (j.estado === 'en_marcha') verRecorrido(j.id); }));
+  } catch (x) { fijarAviso('av', 'error', x.message); }
+}
+async function verRecorrido(id) { try { const r = await rpc('maq_recorrido', { p_jornada: id }); capaLinea.clearLayers(); if (r.length > 1) L.polyline(r.map((p) => [p[0], p[1]]), { color: '#E3B866', weight: 3 }).addTo(capaLinea); } catch {} }
+
+/* ---------------------------------------------------------------- costos */
+function periodo(p, hoy = new Date()) {
+  const iso = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); const y = hoy.getFullYear(), m = hoy.getMonth();
+  if (p === 'mes') return { desde: iso(new Date(y, m, 1)), hasta: iso(hoy) };
+  if (p === 'mes_pasado') return { desde: iso(new Date(y, m - 1, 1)), hasta: iso(new Date(y, m, 0)) };
+  const d = new Date(hoy); d.setDate(d.getDate() - (p === '7d' ? 6 : 29)); return { desde: iso(d), hasta: iso(hoy) };
+}
+async function pantallaCostos(app) {
+  const per = S.params.per || 'mes', vista = S.params.vista || 'proyecto';
+  const chip = (k, v, t, act) => `<button class="chip ${act === v ? 'on' : ''}" data-${k}="${v}">${t}</button>`;
+  app.innerHTML = `<div class="chips">${chip('per', 'mes', 'Este mes', per)}${chip('per', 'mes_pasado', 'Mes pasado', per)}${chip('per', '7d', '7 días', per)}${chip('per', '30d', '30 días', per)}</div>
+    <div class="chips">${chip('vista', 'proyecto', 'Por proyecto', vista)}${chip('vista', 'maquina', 'Por máquina', vista)}</div><div id="cc"><div class="cargando"></div></div>`;
+  app.querySelectorAll('[data-per]').forEach((b) => (b.onclick = () => { S.params = { ...S.params, per: b.dataset.per }; pintar(); }));
+  app.querySelectorAll('[data-vista]').forEach((b) => (b.onclick = () => { S.params = { ...S.params, vista: b.dataset.vista }; pintar(); }));
+  try {
+    const p = periodo(per);
+    const d = await rpc('maq_costos', { p_desde: p.desde, p_hasta: p.hasta });
+    const filas = vista === 'proyecto' ? d.por_proyecto.map((x) => ({ ...x, id: x.clave, t: x.nombre, extra: (x.maquinas || []).join(', ') })) : d.por_maquina.map((x) => ({ ...x, id: x.maquina_id, t: x.maquina, extra: '' }));
+    $('#cc').innerHTML = `<div class="card"><div class="tenue">Costo de máquinas del período</div><div class="grande">${usd(d.total)}</div>
+      <div class="tenue chico">Diésel ${usd(d.tarifas.diesel_usd_l, 2)}/L · operador ${usd(d.tarifas.operador_usd_h, 2)}/h · máquina ${usd(d.tarifas.maquina_usd_h, 2)}/h</div></div>
+      ${filas.length ? `<div class="grupo">${vista === 'proyecto' ? 'Proyectos y servicios' : 'Máquinas'}</div><div class="lista">${filas.map((f, i) => `<div><div class="fila" data-i="${i}"><div><div class="t">${esc(f.t)}</div><div class="s">${n1(f.horas)} h · ${n1(f.litros)} L${f.extra ? ' · ' + esc(f.extra) : ''} · ${f.jornadas} jornada(s)</div></div><div class="v">${usd(f.total)}</div></div><div class="desglose" id="dg${i}" hidden><div><span>Diésel <span class="tenue">${n1(f.litros)} L</span></span><b>${usd(f.diesel)}</b></div><div><span>Operador <span class="tenue">${n1(f.horas)} h</span></span><b>${usd(f.operador)}</b></div><div><span>Mantenimiento y depreciación</span><b>${usd(f.mantenimiento)}</b></div><div><b>Total</b><b>${usd(f.total)}</b></div></div></div>`).join('')}</div>` : avisoHtml('info', 'No hay jornadas en este período.')}
+      <div class="tenue chico">Estimado con el diario: litros cargados × precio del diésel, horas del operador × su tarifa y horas de máquina (horómetro) × la tarifa de mantenimiento y depreciación.</div>
+      <button class="b sec" onclick="ir('tarifas')">Tarifas</button>`;
+    $('#cc').querySelectorAll('[data-i]').forEach((f) => (f.onclick = () => { const g = $('#dg' + f.dataset.i); g.hidden = !g.hidden; }));
+  } catch (x) { $('#cc').innerHTML = avisoHtml('error', x.message); }
+}
+async function pantallaTarifas(app) {
+  app.innerHTML = '<div class="cargando"></div>';
+  try { pintarTarifas(app, await rpc('maq_tarifas')); } catch (x) { app.innerHTML = avisoHtml('error', x.message); }
+}
+function pintarTarifas(app, t) {
+  const campo = (k, et, ay = '') => `<div><label for="t_${esc(k)}">${esc(et)}</label><input id="t_${esc(k)}" data-k="${esc(k)}" inputmode="decimal" value="${esc(String(t[k] ?? '').replace('.', ','))}">${ay ? `<div class="tenue chico" style="margin-top:4px">${esc(ay)}</div>` : ''}</div>`;
+  const maqs = Object.keys(t).filter((k) => k.startsWith('maquina:')).sort();
+  app.innerHTML = `<div class="card">${campo('diesel_usd_l', 'Diésel (US$ por litro)')}${campo('operador_usd_h', 'Operador (US$ por hora)', 'Sueldo y cargas, por hora trabajada')}${campo('maquina_usd_h', 'Máquina (US$ por hora)', 'Mantenimiento y depreciación de una máquina típica')}</div>
+    <div class="grupo">Tarifa propia de una máquina</div><div class="card">${maqs.map((k) => campo(k, k.slice(8) + ' (US$ por hora)', 'Vacío: usa la general')).join('') || '<div class="tenue">Todas usan la tarifa general.</div>'}
+    <div style="display:flex;gap:8px"><input id="nm" placeholder="Código, ej. TR-01"><button class="chip" id="ag">Agregar</button></div></div>
+    <div id="av"></div><button class="b" id="gu">Guardar tarifas</button>`;
+  $('#ag').onclick = () => { const c = $('#nm').value.trim().toUpperCase(); if (!/^[A-Z0-9 ._-]{1,40}$/.test(c)) return fijarAviso('av', 'error', 'Escriba el código de la máquina.'); leerCamposTarifas(t); t['maquina:' + c] = t['maquina:' + c] ?? t.maquina_usd_h; pintarTarifas(app, t); };
+  $('#gu').onclick = () => guardarTarifasUI();
+}
+function leerCamposTarifas(t) { document.querySelectorAll('[data-k]').forEach((i) => (t[i.dataset.k] = i.value)); }
+async function guardarTarifasUI() {
+  const p = {};
+  for (const i of document.querySelectorAll('[data-k]')) {
+    const k = i.dataset.k, v = i.value.trim();
+    if (!v && k.startsWith('maquina:')) { p[k] = null; continue; }
+    const n = Number(v.replace(/\./g, '').replace(',', '.'));
+    if (!(n >= 0)) return fijarAviso('av', 'error', 'Revise el valor de ' + k.replace('maquina:', '') + '.');
+    p[k] = n;
+  }
+  try { await rpc('maq_tarifas_guardar', { p }); volver(); } catch (x) { fijarAviso('av', 'error', x.message); }
+}
+
+/* ---------------------------------------------------------------- etiquetas */
+async function pantallaEtiquetas(app) {
+  const nfc = 'NDEFReader' in window;
+  app.innerHTML = `<div class="tenue chico">Cada máquina e implemento lleva una etiqueta NFC. Para probar sin etiquetas, cree un QR, imprímalo y péguelo en la máquina.</div>
+    ${nfc ? '<button class="b" id="rn">＋ Registrar etiqueta NFC</button>' : avisoHtml('info', 'Para registrar una etiqueta NFC use un Android con Chrome o el app Ypoti Campo. Desde acá puede crear e imprimir etiquetas QR.')}
+    <button class="b ${nfc ? 'sec' : ''}" id="rq">Crear etiqueta QR de prueba</button>
+    <button class="b sec" id="im">Imprimir etiquetas QR</button>
+    <div id="av"></div><div id="le"><div class="cargando"></div></div>`;
+  if (nfc) $('#rn').onclick = async () => { const r = await lector({ titulo: 'Registrar etiqueta', tipo: null, modo: 'nueva' }); if (r) ir('etq_form', { uid: r.uid }); };
+  $('#rq').onclick = () => ir('etq_form', { uid: null });
+  $('#im').onclick = () => ir('imprimir');
+  try {
+    const l = await etiquetas(true);
+    const g = (tp) => l.filter((e) => e.tipo === tp);
+    const fila = (e) => `<div class="fila" data-u="${esc(e.uid)}"><div><div class="t">${esc(textoEtq(e))}<span class="etq ${e.medio}">${e.medio.toUpperCase()}</span></div><div class="s">${esc(e.uid)}</div></div><div>›</div></div>`;
+    $('#le').innerHTML = (['maquina', 'implemento'].map((tp) => (g(tp).length ? `<div class="grupo">${tp === 'maquina' ? 'Máquinas' : 'Implementos'}</div><div class="lista">${g(tp).map(fila).join('')}</div>` : '')).join('') || avisoHtml('info', 'Todavía no hay etiquetas registradas.'));
+    $('#le').querySelectorAll('[data-u]').forEach((f) => (f.onclick = () => verEtiqueta(l.find((e) => e.uid === f.dataset.u))));
+  } catch (x) { $('#le').innerHTML = avisoHtml('error', x.message); }
+}
+async function verEtiqueta(e) {
+  const m = modal(`<div class="cab">${esc(textoEtq(e))}</div><div class="cuerpo">${e.medio === 'qr' ? `<div class="qrbox">${svgQR(textoQR(e.uid))}</div>` : ''}<div class="tenue" style="text-align:center">${esc(e.uid)} · ${e.tipo === 'maquina' ? 'máquina' : 'implemento'}</div>
+    <div id="mav"></div><button class="b peligro" id="q">Quitar etiqueta</button><button class="b sec" id="c">Cerrar</button></div>`);
+  $('#c', m).onclick = cerrarModal;
+  $('#q', m).onclick = async () => { try { await rpc('maq_etiqueta_quitar', { p_uid: e.uid }); cerrarModal(); pintar(); } catch (x) { fijarAviso('mav', 'error', x.message); } };
+}
+function pantallaEtqForm(app) {
+  const uid = S.params.uid;
+  app.innerHTML = `<div class="card"><div style="font-weight:700;font-size:18px">${uid ? 'Etiqueta NFC ' + esc(uid) : 'Etiqueta QR de prueba'}</div>
+    <div class="chips"><button class="chip on" data-t="maquina">Máquina</button><button class="chip" data-t="implemento">Implemento</button></div>
+    <div><label for="cod">Código</label><input id="cod" autocapitalize="characters" placeholder="Ej.: TR-01"><div class="tenue chico" style="margin-top:4px">El mismo código de la máquina en el catálogo de maquinaria.</div></div>
+    <div><label for="nom">Nombre</label><input id="nom" placeholder="Ej.: Tractor MF 4292"></div>
+    <div><label for="est">Estancia</label><input id="est" value="Ypoti"></div>
+    <div id="av"></div><button class="b" id="gu">Guardar etiqueta</button><button class="b sec" onclick="volver()">Cancelar</button></div><div id="res"></div>`;
+  let tipo = 'maquina';
+  app.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { tipo = b.dataset.t; app.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); $('#cod').placeholder = tipo === 'maquina' ? 'Ej.: TR-01' : 'Ej.: RA-01'; $('#nom').placeholder = tipo === 'maquina' ? 'Ej.: Tractor MF 4292' : 'Ej.: Rastra 32 discos'; }));
+  $('#gu').onclick = async () => {
+    const cod = $('#cod').value.trim().toUpperCase();
+    if (!cod) return fijarAviso('av', 'error', 'Escriba el código.');
+    try {
+      const e = await rpc('maq_etiqueta_guardar', { p: { uid: uid || uidQRNuevo(cod), tipo, objeto_id: '', codigo: cod, nombre: $('#nom').value.trim(), estancia: $('#est').value.trim() } });
+      S.etiquetas = null;
+      $('#res').innerHTML = `<div class="card" style="align-items:center"><b>${esc(textoEtq(e))}</b>${e.medio === 'qr' ? `<div class="qrbox">${svgQR(textoQR(e.uid))}</div>` : ''}<div class="tenue">${esc(e.uid)}</div>${avisoHtml('ok', 'Etiqueta guardada.')}<button class="b sec" onclick="ir('imprimir')">Imprimir etiquetas QR</button></div>`;
+      $('#gu').disabled = true;
+    } catch (x) { fijarAviso('av', 'error', x.message); }
+  };
+}
+async function pantallaImprimir(app) {
+  app.innerHTML = '<div class="cargando"></div>';
+  try {
+    const l = (await etiquetas(true)).filter((e) => e.medio === 'qr');
+    app.innerHTML = `<div class="noimp tenue chico">Imprima en papel adhesivo o péguelas con cinta transparente. Cada QR abre este diario y activa la máquina o el implemento.</div>
+      <button class="b noimp" onclick="window.print()">Imprimir</button>
+      ${l.length ? `<div class="hoja">${l.map((e) => `<div class="e">${svgQR(textoQR(e.uid))}<b>${esc(e.codigo)}</b><span>${esc(e.nombre || '')}</span><small>${esc(e.uid)}</small></div>`).join('')}</div>` : avisoHtml('info', 'Todavía no hay etiquetas QR. Cree una en Etiquetas.')}`;
+  } catch (x) { app.innerHTML = avisoHtml('error', x.message); }
+}
+
+/* ---------------------------------------------------------------- mi cuenta */
+function pantallaCuenta(app) {
+  app.innerHTML = `<div class="card"><div style="font-weight:700;font-size:18px">${esc(S.perfil?.nombre || '')}</div><div class="tenue">Usuario: ${esc(S.ses.usuario)}${S.sup ? ' · encargado de maquinaria' : ''}</div></div>
+    ${S.jornada ? avisoHtml('info', 'Tiene una máquina activa: suéltela antes de salir.') : ''}
+    <button class="b sec" onclick="salir()" ${S.jornada ? 'disabled' : ''}>Salir</button><p class="pie">Diario del maquinista · v${VERSION}</p>`;
+}
+
+/* ---------------------------------------------------------------- arranque y actualización */
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+async function revisarVersion() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const v = (await r.json()).version;
+    // se recarga solo cuando no hay nada a medio hacer
+    if (v && v !== VERSION && !$('#modal').innerHTML && ['inicio', 'mapa', 'costos'].includes(S.pantalla)) location.reload();
+  } catch {}
+}
+setInterval(revisarVersion, 5 * 60000);
+if (S.ses) arrancar(); else pintar();
+</script>
+</body>
+</html>
